@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Edgi-Talk 咳嗽与环境健康监测</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="shell-header">
+    <div class="brand">
+      <div class="brand-mark">ET</div>
+      <div>
+        <h1>Edgi-Talk 咳嗽与环境健康监测</h1>
+        <p>端侧 DEEPCRAFT 模型识别，MQTT 实时上报，本地与云端双看板展示</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="nav-button active" id="localTab" type="button">本地看板</button>
+      <button class="nav-button" id="serverTab" type="button">云端 Grafana</button>
+      <a class="link-button" id="openGrafana" href="/grafana" target="_blank" rel="noreferrer">新窗口打开</a>
+    </div>
+  </header>
+
+  <main>
+    <section id="localView" class="dashboard">
+      <section class="hero-panel">
+        <div class="hero-copy">
+          <div class="eyebrow">PSoC Edge E84 · RT-Thread · MQTT</div>
+          <h2 id="healthTitle">等待开发板数据</h2>
+          <p id="healthReason">开发板联网并发布 MQTT 数据后，这里会显示环境健康结论和异常原因。</p>
+        </div>
+        <div class="health-gauge" id="healthGauge">
+          <div class="gauge-ring">
+            <strong id="healthScore">--</strong>
+            <span>健康评分</span>
+          </div>
+          <div class="gauge-meta">
+            <span id="healthLevelText">暂无数据</span>
+            <small id="lastSeen">等待开发板上传数据</small>
+          </div>
+        </div>
+      </section>
+
+      <section class="status-grid">
+        <article class="status-tile">
+          <span class="status-label">MQTT 链路</span>
+          <strong id="mqttStateText">连接中</strong>
+          <p id="mqttStatus"><span class="dot"></span><span>正在连接服务器</span></p>
+        </article>
+        <article class="status-tile">
+          <span class="status-label">订阅主题</span>
+          <strong id="topic">edgitalk/001/telemetry</strong>
+          <p id="serverInfo">101.133.139.63:1883</p>
+        </article>
+        <article class="status-tile">
+          <span class="status-label">数据缓存</span>
+          <strong id="pointCount">0 条</strong>
+          <p>最多保留最近 180 条上报数据</p>
+        </article>
+        <article class="status-tile">
+          <span class="status-label">当前来源</span>
+          <strong>本地网页</strong>
+          <p>由本机订阅公网 MQTT 数据</p>
+        </article>
+      </section>
+
+      <section class="metric-grid">
+        <article class="metric-card temperature">
+          <div class="metric-head">
+            <span>温度</span>
+            <small id="temperatureHint">--</small>
+          </div>
+          <div class="metric-value"><strong id="temperature">--</strong><span>℃</span></div>
+          <div class="metric-bar"><i id="temperatureBar"></i></div>
+        </article>
+
+        <article class="metric-card humidity">
+          <div class="metric-head">
+            <span>湿度</span>
+            <small id="humidityHint">--</small>
+          </div>
+          <div class="metric-value"><strong id="humidity">--</strong><span>%</span></div>
+          <div class="metric-bar"><i id="humidityBar"></i></div>
+        </article>
+
+        <article class="metric-card cough">
+          <div class="metric-head">
+            <span>咳嗽次数</span>
+            <small>统计周期 10 秒</small>
+          </div>
+          <div class="metric-value"><strong id="cough">--</strong><span>次</span></div>
+          <div class="cough-summary">
+            <span>近 1 分钟 <b id="cough1m">0</b></span>
+            <span>近 5 分钟 <b id="cough5m">0</b></span>
+          </div>
+        </article>
+
+        <article class="metric-card noise">
+          <div class="metric-head">
+            <span>噪声水平</span>
+            <small id="noiseHint">模型输入参考</small>
+          </div>
+          <div class="metric-value"><strong id="noise">--</strong><span>dB</span></div>
+          <div class="metric-bar"><i id="noiseBar"></i></div>
+        </article>
+      </section>
+
+      <section class="content-grid">
+        <article class="panel ai-panel">
+          <div class="panel-head">
+            <div>
+              <h3>AI 健康分析</h3>
+              <p id="aiSubtitle">分析咳嗽事件与温湿度变化之间的关系</p>
+            </div>
+            <div class="ai-controls">
+              <select id="analysisWindow" aria-label="分析时间范围">
+                <option value="60">最近 1 分钟</option>
+                <option value="300" selected>最近 5 分钟</option>
+                <option value="600">最近 10 分钟</option>
+              </select>
+              <button id="runAnalysis" type="button">生成分析</button>
+            </div>
+          </div>
+          <div class="ai-result" id="aiResult">
+            点击“生成分析”后，会根据最近一段时间的温度、湿度、咳嗽次数生成健康分析。未配置 API Key 时会自动使用本地规则分析，保证演示不断链。
+          </div>
+        </article>
+
+        <article class="panel wide">
+          <div class="panel-head">
+            <div>
+              <h3>温湿度趋势</h3>
+              <p>最近数据流，温度与湿度用于环境健康判断</p>
+            </div>
+            <div class="legend">
+              <span><i class="temp-dot"></i>温度</span>
+              <span><i class="hum-dot"></i>湿度</span>
+            </div>
+          </div>
+          <canvas id="trend" width="1200" height="360"></canvas>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>咳嗽事件</h3>
+              <p>根据每 10 秒统计生成事件时间轴</p>
+            </div>
+          </div>
+          <div class="event-list" id="eventList">
+            <div class="empty">暂无咳嗽事件</div>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>咳嗽趋势</h3>
+              <p>最近 80 个统计周期</p>
+            </div>
+          </div>
+          <canvas id="coughTrend" width="560" height="300"></canvas>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>最新 MQTT 报文</h3>
+              <p>用于核对开发板上报字段</p>
+            </div>
+          </div>
+          <pre id="payload">{}</pre>
+        </article>
+      </section>
+    </section>
+
+    <section id="serverView" class="server-view hidden">
+      <iframe id="grafanaFrame" title="云端 Grafana 看板"></iframe>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

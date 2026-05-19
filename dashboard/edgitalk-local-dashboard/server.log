@@ -1,0 +1,2 @@
+Edgi-Talk local dashboard: http://localhost:8088
+MQTT: 101.133.139.63:1883 topic=edgitalk/001/telemetry

@@ -1,0 +1,9 @@
+{
+  "name": "edgitalk-local-dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local Edgi-Talk MQTT dashboard",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
